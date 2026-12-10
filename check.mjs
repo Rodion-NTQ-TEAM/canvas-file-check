@@ -12,10 +12,14 @@ async function check(root) {
   }
   await walk('');
   const caseIndex = new Map();
+  const basenameIndex = new Map();
   for (const file of files) {
     const key = file.normalize('NFC').toLowerCase();
     if (!caseIndex.has(key)) caseIndex.set(key, []);
     caseIndex.get(key).push(file);
+    const basename = path.posix.basename(key);
+    if (!basenameIndex.has(basename)) basenameIndex.set(basename, []);
+    basenameIndex.get(basename).push(file);
   }
   const issues = [];
   let boards = 0, references = 0;
@@ -42,8 +46,10 @@ async function check(root) {
         issues.push({...location, target, issue:'outside-vault'}); continue;
       }
       if (files.has(target)) continue;
-      const candidates = caseIndex.get(target.normalize('NFC').toLowerCase());
-      issues.push({...location, target, issue:candidates ? 'spelling' : 'missing', candidates:candidates?.sort()});
+      const key = target.normalize('NFC').toLowerCase();
+      const variants = caseIndex.get(key);
+      const candidates = variants ?? basenameIndex.get(path.posix.basename(key));
+      issues.push({...location, target, issue:variants ? 'spelling' : 'missing', candidates:candidates?.sort()});
     }
   }
   return {boards, references, issues};

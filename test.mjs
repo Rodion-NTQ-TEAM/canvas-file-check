@@ -16,6 +16,11 @@ test('check boards after a cross-platform move', async t => {
   const node = (id,file) => ({type:'file',id,file});
   await writeFile(board,JSON.stringify({nodes:[node('good','Été.pdf')]}));
   assert.equal(run().status,0);
+  await writeFile(path.join(root,'x.png'),'fixture');
+  await writeFile(board,JSON.stringify({nodes:[node('moved','Media/x.png')]}));
+  const moved = JSON.parse(run().stdout).issues;
+  assert.deepEqual(moved, [{board:'Boards/Study.canvas',node:'moved',target:'Media/x.png',issue:'missing',candidates:['x.png']}]);
+  await rm(path.join(root,'x.png'));
   await writeFile(board,JSON.stringify({nodes:[node('case','été.pdf'),node('gone','x.png'),node('outside','../a'),{type:'text',text:'hello'}]}));
   await writeFile(path.join(root,'bad.canvas'),'{');
   const result = run();
